@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {catalog} from '../lib/campaign-library.mjs';
+import {apply,seed} from '../lib/domain.mjs';
+import {createPlan,setEligibility} from '../lib/live.mjs';
+test('mortgage recruiting library has distinct audience-specific copy and valid cadence',()=>{assert.equal(catalog.length,12);assert.equal(catalog.flatMap(t=>t.steps).length,73);assert.equal(catalog.find(t=>t.id==='applicant').steps.length,8);const bodies=catalog.flatMap(t=>t.steps.map(s=>s.body));assert.equal(new Set(bodies).size,bodies.length);for(const t of catalog){assert.ok(t.goal);assert.equal(t.steps[0].day,0);assert.ok(t.steps.every((s,i)=>s.subject&&s.body.includes('{{first}}')&&(!i||s.day>t.steps[i-1].day)));}});
+test('applicant import source has Applied stage and preserves restricted source',()=>{const s=seed();apply(s,{type:'import',kind:'Applicant',csv:'name,email,source\nJane Fixture,jane@fixture.test,\nModel Fixture,model@fixture.test,Model Match'});assert.equal(s.candidates.find(c=>c.name==='Jane Fixture').stage,'Applied');assert.equal(s.candidates.find(c=>c.name==='Model Fixture').source,'Model Match');});
+test('manual and mismatched campaign audiences rejected by live planner',()=>{const s=seed();s.messages=[];s.interviews=[];apply(s,{type:'import',kind:'Applicant',csv:'name,email\nJane Fixture,jane@fixture.test'});const c=s.candidates.at(-1);setEligibility(s,c.id,'Authorized job application');for(const audience of ['Manual only','Cold outreach']){const {result:{id}}=apply(s,{type:'campaign',name:'Fixture',audience,steps:[{day:0,subject:'Hi',body:'Hi'}]});assert.throws(()=>createPlan(s,{campaignId:id,ids:[c.id],mailbox:'recruiter@fixture.test',footer:'Reply to opt out'}),/audience/);}});

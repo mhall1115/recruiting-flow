@@ -1,0 +1,409 @@
+{
+  "name": "Recruiting Flow Outlook relay - isolated",
+  "nodes": [
+    {
+      "name": "Webhook profile",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow-outlook/profile",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "40f2b114-172a-43e1-85b7-93582531cd7c",
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "cd81d331-7e91-48c3-a531-a76c325335d1"
+    },
+    {
+      "name": "Outlook profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOutlookOAuth2Api",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "url": "https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName"
+      },
+      "id": "66debeb7-570d-4bea-aedf-af2f496c4543",
+      "position": [
+        360,
+        0
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Webhook inbox",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow-outlook/inbox",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "16307457-9d9e-4712-89f8-1819048abf11",
+      "position": [
+        0,
+        240
+      ],
+      "webhookId": "01fba7cb-2793-420d-8ac0-2614c7911b53"
+    },
+    {
+      "name": "Validate inbox",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const b=$input.first().json.body; if(b?.version!==1||typeof b.url!=='string'||b.url.length>12000||!b.url.startsWith('https://graph.microsoft.com/v1.0/me/messages?')||/[#\\r\\n]/.test(b.url))throw Error('Invalid Graph page');return [{json:{url:b.url}}];"
+      },
+      "id": "1c244821-1f48-4206-b549-b9e8273d3eb8",
+      "position": [
+        220,
+        240
+      ]
+    },
+    {
+      "name": "Read inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOutlookOAuth2Api",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "IdType=\"ImmutableId\""
+            }
+          ]
+        }
+      },
+      "id": "d4d983e8-0376-4b5d-bf76-5cbc05f7ebee",
+      "position": [
+        440,
+        240
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Webhook sent",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow-outlook/sent",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0b072d6b-0d3a-4062-9878-b57e83f47009",
+      "position": [
+        0,
+        480
+      ],
+      "webhookId": "9ad33ec1-f8e2-49ac-98ff-4a6594ebe963"
+    },
+    {
+      "name": "Validate sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const b=$input.first().json.body; if(b?.version!==1||typeof b.url!=='string'||b.url.length>12000||!b.url.startsWith('https://graph.microsoft.com/v1.0/me/mailFolders/sentitems/messages?')||/[#\\r\\n]/.test(b.url))throw Error('Invalid Graph page');return [{json:{url:b.url}}];"
+      },
+      "id": "a5309432-e8f5-43c5-b90a-7a210ad233a8",
+      "position": [
+        220,
+        480
+      ]
+    },
+    {
+      "name": "Read sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOutlookOAuth2Api",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "IdType=\"ImmutableId\""
+            }
+          ]
+        }
+      },
+      "id": "9a7e16c6-142b-43a1-b7cf-38beeb7e4c22",
+      "position": [
+        440,
+        480
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Webhook send",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow-outlook/send",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e6eeaa3c-b45f-4f42-a497-e3cb9a905a1b",
+      "position": [
+        0,
+        720
+      ],
+      "webhookId": "2f555728-0983-4225-bcce-36938023bea9"
+    },
+    {
+      "name": "Validate send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const b=$input.first().json.body;const m=b?.payload?.message;const email=x=>typeof x==='string'&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(x)&&x.length<320;const norm=x=>String(x||'').trim().toLowerCase();if(b?.version!==1||!email(b.mailbox)||typeof b.jobId!=='string'||!/^[a-zA-Z0-9_-]{8,100}$/.test(b.jobId)||!m||!Array.isArray(m.toRecipients)||m.toRecipients.length!==1||!email(m.toRecipients[0].emailAddress?.address)||typeof m.subject!=='string'||!m.subject.trim()||m.subject.length>1000||typeof m.body?.content!=='string'||!m.body.content.trim()||m.body.content.length>50000||m.body.contentType!=='Text')throw Error('Invalid send request');return [{json:{mailbox:norm(b.mailbox),jobId:b.jobId,payload:{message:{subject:m.subject,body:{contentType:'Text',content:m.body.content},toRecipients:[{emailAddress:{address:norm(m.toRecipients[0].emailAddress.address)}}],internetMessageHeaders:[{name:'x-recruiting-flow-id',value:b.jobId}]},saveToSentItems:true}}}];"
+      },
+      "id": "e37799eb-15e0-40f0-bfca-f99a096ff30a",
+      "position": [
+        220,
+        720
+      ]
+    },
+    {
+      "name": "Verify sender",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOutlookOAuth2Api",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "url": "https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName"
+      },
+      "id": "1505f781-6e7c-4e45-8af8-5bf8d7dcca18",
+      "position": [
+        440,
+        720
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Check mailbox",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const profile=$input.first().json;const b=$('Validate send').first().json;if(String(profile.mail||profile.userPrincipalName||'').trim().toLowerCase()!==b.mailbox)throw Error('Mailbox identity mismatch');return [{json:b}];"
+      },
+      "id": "da6e2c20-4c34-41b8-980e-c1de6c6081eb",
+      "position": [
+        660,
+        720
+      ]
+    },
+    {
+      "name": "Send one message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOutlookOAuth2Api",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          }
+        },
+        "method": "POST",
+        "url": "https://graph.microsoft.com/v1.0/me/sendMail",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}"
+      },
+      "id": "dcd7ef36-60a2-4a79-8083-60e549107e9c",
+      "position": [
+        880,
+        720
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Return acceptance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const response=$input.first().json;const b=$('Check mailbox').first().json;if(response.statusCode!==202)throw Error('Graph did not return 202');return [{json:{accepted:true,mailbox:b.mailbox,jobId:b.jobId}}];"
+      },
+      "id": "80d365a8-f127-4117-8590-2bf7ec67f6b6",
+      "position": [
+        1100,
+        720
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook profile": {
+      "main": [
+        [
+          {
+            "node": "Outlook profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook inbox": {
+      "main": [
+        [
+          {
+            "node": "Validate inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate inbox": {
+      "main": [
+        [
+          {
+            "node": "Read inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook sent": {
+      "main": [
+        [
+          {
+            "node": "Validate sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate sent": {
+      "main": [
+        [
+          {
+            "node": "Read sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook send": {
+      "main": [
+        [
+          {
+            "node": "Validate send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate send": {
+      "main": [
+        [
+          {
+            "node": "Verify sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify sender": {
+      "main": [
+        [
+          {
+            "node": "Check mailbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check mailbox": {
+      "main": [
+        [
+          {
+            "node": "Send one message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send one message": {
+      "main": [
+        [
+          {
+            "node": "Return acceptance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

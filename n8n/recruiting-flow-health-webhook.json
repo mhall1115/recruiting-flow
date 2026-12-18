@@ -1,0 +1,10 @@
+{
+  "name":"Recruiting Flow V3 — isolated authenticated health webhook",
+  "active":false,
+  "nodes":[
+    {"parameters":{"httpMethod":"POST","path":"recruiting-flow-health","authentication":"headerAuth","responseMode":"lastNode","options":{}},"id":"flow-hook","name":"Authenticated webhook","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,0]},
+    {"parameters":{"jsCode":"return [{json:{status:'ok',mode:'health-check',liveOutreach:false}}];"},"id":"flow-health","name":"Health response only","type":"n8n-nodes-base.code","typeVersion":2,"position":[260,0]}
+  ],
+  "connections":{"Authenticated webhook":{"main":[[{"node":"Health response only","type":"main","index":0}]]}},
+  "settings":{"executionOrder":"v1"}
+}

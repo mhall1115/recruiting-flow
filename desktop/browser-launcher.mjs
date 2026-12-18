@@ -1,0 +1,12 @@
+import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {homedir} from 'node:os';
+const path=dirname(fileURLToPath(import.meta.url));
+const token=randomBytes(24).toString('hex'),data=process.env.FLOW_DESKTOP_DATA_DIR||join(homedir(),'Library','Application Support','Recruiting Flow');
+const proc=spawn(process.execPath,[join(path,'supervisor.mjs')],{cwd:path,env:{...process.env,FLOW_DATA_DIR:data,FLOW_DESKTOP_TOKEN:token,FLOW_PDF_HELPER:join(path,'../runtime/pdf-helper'),FLOW_DESKTOP_PARENT:String(process.pid)},stdio:['ignore','pipe','pipe']});
+let buffer='',opened=false;
+proc.stdout.on('data',d=>{buffer+=d;let lines=buffer.split('\n');buffer=lines.pop();for(const line of lines){if(!opened&&line.startsWith('FLOW_READY http://127.0.0.1:')){opened=true;const url=line.slice(11)+'/desktop-login';console.log('\nRecruiting Flow browser mode\nOpen: '+url+'\nPrivate session code: '+token+'\nKeep this Terminal open while running. Press Ctrl+C to stop.\n');spawn('/usr/bin/open',[url],{stdio:'ignore'}).on('error',()=>{});}else console.log(line)}});
+proc.stderr.pipe(process.stderr);
+proc.on('exit',code=>process.exit(code||0));for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>proc.kill('SIGTERM'));

@@ -1,0 +1,314 @@
+{
+  "name": "Recruiting Flow 2.0 READ ONLY gateway",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow/outlook-profile",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "f7b394a6-fbe1-4123-8224-72bef27c1fe8",
+      "name": "Webhook outlook-profile",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "846c66d7-27f5-4c9a-b963-f54586de0902"
+    },
+    {
+      "parameters": {
+        "url": "https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOutlookOAuth2Api",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "12a2f707-ac86-431b-a716-5e116e4cc521",
+      "name": "Read outlook-profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow/outlook-inbox",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "bb718a3c-ad3a-40bc-bfe5-285fe5932fb6",
+      "name": "Webhook outlook-inbox",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        180
+      ],
+      "webhookId": "d54ca67d-77e1-4a90-93a6-ea0fdc204534"
+    },
+    {
+      "parameters": {
+        "url": "https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$select=id,internetMessageId,conversationId,from,subject,bodyPreview,receivedDateTime&$top=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOutlookOAuth2Api",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c1ef66fb-f390-4a1e-afc2-74abba543e56",
+      "name": "Read outlook-inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow/ghl-pipelines",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "1b64b7a1-98d2-4692-9b22-da173265079f",
+      "name": "Webhook ghl-pipelines",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        360
+      ],
+      "webhookId": "c8de0ed1-3860-498e-b9db-68920920b4d7"
+    },
+    {
+      "parameters": {
+        "url": "https://services.leadconnectorhq.com/opportunities/pipelines?locationId=REPLACE_LOCATION_ID",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "v3"
+            }
+          ]
+        }
+      },
+      "id": "5c7e5375-bc71-424d-bf04-cb0329d7097c",
+      "name": "Read ghl-pipelines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow/ghl-opportunities",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "76e69411-7d63-4de3-bd3e-512e7a33c01d",
+      "name": "Webhook ghl-opportunities",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        540
+      ],
+      "webhookId": "ba9a2dad-c8ad-430b-baf1-9a71ddf125a9"
+    },
+    {
+      "parameters": {
+        "url": "https://services.leadconnectorhq.com/opportunities/search?locationId=REPLACE_LOCATION_ID&pipelineId=REPLACE_PIPELINE_ID&limit=100&page=1&status=all",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "v3"
+            }
+          ]
+        }
+      },
+      "id": "3f1663d9-aee7-4c07-959a-65ceebfbfd11",
+      "name": "Read ghl-opportunities",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow/calendly-profile",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "d82f1ef1-dabe-4bfd-bdd7-e1299a4fb894",
+      "name": "Webhook calendly-profile",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        720
+      ],
+      "webhookId": "dee86a2a-bec8-4646-b0ee-507e6042eb2c"
+    },
+    {
+      "parameters": {
+        "url": "https://api.calendly.com/users/me",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "9155337c-2754-4c18-a18f-e126f1f38ef1",
+      "name": "Read calendly-profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruiting-flow/calendly-event-types",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "209296e0-9bc7-4859-95b8-4e5dd9edb415",
+      "name": "Webhook calendly-event-types",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        900
+      ],
+      "webhookId": "9a9c9486-0756-495e-96b8-d17bbf03d3d4"
+    },
+    {
+      "parameters": {
+        "url": "https://api.calendly.com/event_types?user=REPLACE_USER_URI&active=true&count=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "13d916dc-170f-472a-9869-3ed4f6862bd3",
+      "name": "Read calendly-event-types",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        900
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook outlook-profile": {
+      "main": [
+        [
+          {
+            "node": "Read outlook-profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook outlook-inbox": {
+      "main": [
+        [
+          {
+            "node": "Read outlook-inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook ghl-pipelines": {
+      "main": [
+        [
+          {
+            "node": "Read ghl-pipelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook ghl-opportunities": {
+      "main": [
+        [
+          {
+            "node": "Read ghl-opportunities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook calendly-profile": {
+      "main": [
+        [
+          {
+            "node": "Read calendly-profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook calendly-event-types": {
+      "main": [
+        [
+          {
+            "node": "Read calendly-event-types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}
