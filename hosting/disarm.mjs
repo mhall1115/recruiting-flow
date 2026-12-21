@@ -1,0 +1,2 @@
+import {mutate} from '../lib/store.mjs';
+mutate(s=>{s.liveArmed=false;s.paused=true;s.backgroundSync=false;for(const j of [...(s.liveJobs||[]),...(s.outlookTests||[])])if(j.status==='Sending'){j.status='Uncertain';j.detail='Process restarted during send; reconcile manually'}for(const j of s.crmPlans||[])if(j.status==='Applying'){j.status='Needs reconciliation';j.error='Process restarted during CRM write'}});

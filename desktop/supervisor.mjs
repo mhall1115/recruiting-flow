@@ -20,7 +20,7 @@ function stop(code=0){if(stopping)return;stopping=true;clearInterval(watchdog);t
 process.on('SIGTERM',()=>stop());process.on('SIGINT',()=>stop());process.on('uncaughtException',e=>{console.error(e.message);stop(1)});process.on('unhandledRejection',e=>{console.error(e?.message||e);stop(1)});
 const parent=Number(process.env.FLOW_DESKTOP_PARENT||0);if(parent)watchdog=setInterval(()=>{try{process.kill(parent,0)}catch{stop()}},2000);
 disarm();
-const port=await new Promise((res,rej)=>{const s=createServer();s.once('error',rej);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>res(p))})});
+const port=await new Promise((res,rej)=>{const s=createServer();s.once('error',rej);s.listen(Number(process.env.FLOW_DESKTOP_PORT||0),'127.0.0.1',()=>{const p=s.address().port;s.close(()=>res(p))})});
 const origin='http://127.0.0.1:'+port;
 const env={...process.env,HOSTNAME:'127.0.0.1',PORT:String(port),NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1'};
 server=spawn(process.execPath,[join(dir,'server.js')],{cwd:dir,env,stdio:['ignore','inherit','inherit']});
