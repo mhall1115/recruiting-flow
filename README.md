@@ -1,3 +1,5 @@
+> **Native integrations update:** See [INTEGRATIONS-SETUP.md](INTEGRATIONS-SETUP.md) for central OAuth registration, the optional authenticated multi-recruiter host, and verified connection controls. The previous relay remains a legacy compatibility transport; Outlook and Gmail no longer require it.
+
 # Recruiting Flow 2.0 consolidated Mac edition
 Single-operator local recruiting application for Apple Silicon/macOS 15+. Preserves V4 orbital interface, workspaces and guarded outreach controls. New installs are empty. Existing data is retained and can be cleaned through Intelligence > Data management.
 

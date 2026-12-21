@@ -1,0 +1,27 @@
+// Local smoke: no provider credentials and no provider network requests.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {spawn} from 'node:child_process';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {provision} from '../hosting/accounts.mjs';
+const dir=mkdtempSync(join(tmpdir(),'rf-host-smoke-'));process.env.FLOW_ACCOUNTS_FILE=join(dir,'accounts.json');process.env.FLOW_SESSION_KEY='fixture-session-key-over-43-characters-not-production';const admin=provision('admin@example.test','admin'),recruiter=provision('recruiter@example.test','recruiter');
+const origin='https://recruiting.example.test',port=4338,base='http://127.0.0.1:'+port;
+const child=spawn(process.execPath,['hosting/gateway.mjs'],{env:{...process.env,FLOW_OAUTH_ORIGIN:origin,FLOW_DATA_ROOT:join(dir,'data'),FLOW_GATEWAY_PORT:String(port),FLOW_MICROSOFT_CLIENT_ID:'fixture-client',FLOW_MICROSOFT_CLIENT_SECRET:'fixture-secret'},stdio:['ignore','pipe','pipe']});
+let logs='';child.stdout.on('data',d=>logs+=d);child.stderr.on('data',d=>logs+=d);
+const rq=(path,opts={})=>new Promise((resolve,reject)=>{const req=http.request({hostname:'127.0.0.1',port,path,method:opts.method||'GET',headers:{host:'recruiting.example.test',...(opts.headers||{})}},r=>{const chunks=[];r.on('data',d=>chunks.push(d));r.on('end',()=>{const body=Buffer.concat(chunks).toString();resolve({status:r.statusCode,headers:{get:k=>Array.isArray(r.headers[k])?r.headers[k][0]:r.headers[k]},text:async()=>body,json:async()=>JSON.parse(body)})})});req.on('error',reject);req.end(opts.body?.toString())});const wait=ms=>new Promise(r=>setTimeout(r,ms));
+try{for(let i=0;i<100&&!logs.includes('ready on loopback');i++)await wait(100);assert.match(logs,/ready on loopback/);assert.equal((await rq('/api/providers')).status,303);
+ async function login(u){const r=await rq('/login',{method:'POST',headers:{origin,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:u.email,password:u.password})});assert.equal(r.status,303);const cookie=r.headers.get('set-cookie');assert.match(cookie,/HttpOnly; Secure; SameSite=Lax/);return cookie.split(';')[0]}
+ const [a,b]=[await login(admin),await login(recruiter)];
+ assert.equal((await rq('/admin/integrations',{headers:{cookie:b}})).status,403);const health=await rq('/admin/integrations',{headers:{cookie:a}});assert.equal(health.status,200);assert.match(await health.text(),/recruiter@example.test/);
+ const providers=await rq('/api/providers',{headers:{cookie:a}});assert.equal(providers.status,200,logs);const data=await providers.json();assert.equal(data.providers.length,5);assert.ok(data.providers.every(p=>!p.connected));assert.equal(data.hosted,true);
+ const state=await rq('/api/state',{headers:{cookie:b}});assert.equal(state.status,200,logs);assert.equal((await state.json()).candidates.length,0);
+ const write=await rq('/api/action',{method:'POST',headers:{origin,cookie:a,'Content-Type':'application/json'},body:JSON.stringify({type:'import',csv:'name,email,nmls\nLocal Fixture,fixture@example.test,123'})});assert.equal(write.status,200,logs);
+ const aState=await (await rq('/api/state',{headers:{cookie:a}})).json();const bState=await (await rq('/api/state',{headers:{cookie:b}})).json();assert.equal(aState.candidates.length,1);assert.equal(bState.candidates.length,0);
+ assert.equal((await rq('/api/providers',{method:'POST',headers:{origin:'https://untrusted.test',cookie:a,'Content-Type':'application/json'},body:JSON.stringify({action:'test',id:'outlook'})})).status,403);
+ const missing=await rq('/api/providers',{method:'POST',headers:{origin,cookie:a,'Content-Type':'application/json'},body:JSON.stringify({action:'connect',id:'gmail'})});assert.equal(missing.status,400);assert.match((await missing.json()).error,/administrator/);
+ const begin=await rq('/api/providers',{method:'POST',headers:{origin,cookie:a,'Content-Type':'application/json'},body:JSON.stringify({action:'connect',id:'outlook'})});assert.equal(begin.status,200);const auth=new URL((await begin.json()).url);assert.equal(auth.hostname,'login.microsoftonline.com');assert.equal(auth.searchParams.get('client_id'),'fixture-client');assert.equal(auth.searchParams.has('client_secret'),false);const cb='/api/oauth/outlook/callback?error=access_denied&state='+encodeURIComponent(auth.searchParams.get('state'));const cross=await rq(cb,{headers:{cookie:b}});assert.equal(cross.status,303);assert.match(cross.headers.get('location'),/failed/);const aPending=await (await rq('/api/providers',{headers:{cookie:a}})).json();assert.equal(aPending.providers.find(p=>p.id==='outlook').status,'connecting');const canceled=await rq(cb,{headers:{cookie:a}});assert.equal(canceled.status,303);const aAfter=await (await rq('/api/providers',{headers:{cookie:a}})).json();assert.equal(aAfter.providers.find(p=>p.id==='outlook').status,'error');assert.equal(aAfter.providers.find(p=>p.id==='outlook').connected,false);
+ const finalHealth=await rq('/admin/integrations',{headers:{cookie:a}});assert.equal(finalHealth.status,200);assert.match(await finalHealth.text(),/outlook/);
+ console.log('Hosted smoke passed: authenticated recruiter isolation, local import separation, admin-only health, same-origin guard, no registered providers or outreach.');
+}catch(e){console.error(logs);throw e}finally{child.kill('SIGTERM');await new Promise(r=>child.once('exit',r))}

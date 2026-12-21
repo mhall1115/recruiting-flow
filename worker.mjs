@@ -4,7 +4,7 @@ import {dailyBackup} from './lib/backup.mjs';
 import {read,mutate,transact} from './lib/store.mjs';
 import {dispatchOne} from './lib/live-ops.mjs';
 import {sync,status} from './lib/provider-ops.mjs';
-let running=false;const interval={ghl:300000,outlook:120000,calendly:300000,n8n:300000};
+let running=false;const interval={ghl:300000,outlook:120000,gmail:120000,calendly:300000,n8n:300000};
 async function cycle(){if(running)return;running=true;try{
  mutate(s=>{s.workerHeartbeat=new Date().toISOString()});
  let s=read();try{dailyBackup(s)}catch(e){console.error("Daily backup failed:",e.message)}

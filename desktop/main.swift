@@ -95,7 +95,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         guard let u=navigationAction.request.url else {decisionHandler(.cancel);return}
         if navigationAction.shouldPerformDownload && (isLocal(u) || u.scheme=="blob") { decisionHandler(.download);return }
         if isLocal(u) || u.scheme=="about" { decisionHandler(.allow);return }
-        if navigationAction.navigationType == .linkActivated && u.scheme=="https" { NSWorkspace.shared.open(u) }
+        let authHosts = ["login.microsoftonline.com", "accounts.google.com", "marketplace.gohighlevel.com", "auth.calendly.com"]
+        if u.scheme=="https" && (navigationAction.navigationType == .linkActivated || authHosts.contains(u.host ?? "")) { NSWorkspace.shared.open(u) }
         decisionHandler(.cancel)
     }
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
